@@ -7,7 +7,7 @@ from pathlib import Path
 from PyQt6.QtCore import QSize, Qt, QTimer, QUrl
 from PyQt6.QtGui import QColor, QDesktopServices, QPageSize, QPdfWriter, QTextDocument
 from PyQt6.QtWidgets import (
-    QAbstractItemView, QApplication, QButtonGroup, QFrame, QGridLayout, QHBoxLayout,
+    QAbstractItemView, QApplication, QButtonGroup, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout,
     QHeaderView, QLabel, QLineEdit, QMainWindow, QMenu, QPushButton, QScrollArea,
     QStackedWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
@@ -956,7 +956,7 @@ class MainWindow(QMainWindow):
         self.pax.valueChanged.connect(lambda _v: self.form_changed())
         self.pax.valueChanged.connect(lambda _v: self.update_suggestion())
         self.length.valueChanged.connect(lambda _v: self.form_changed())
-        self.room_group.buttonToggled.connect(lambda *_: self.form_changed())
+        self.room_group.buttonToggled.connect(self.room_changed)
         self.calendar.dateSelected.connect(self.date_picked)
         self.time_edit.editingFinished.connect(self.time_typed)
         return widget
@@ -1044,6 +1044,26 @@ class MainWindow(QMainWindow):
         self.room_caption.setText(
             f"ROOM  -  SUGGESTED FOR {pax} GUEST(S): " + (", ".join(fits).upper() if fits
                                                          else "NONE IDEAL, ANY ROOM THAT FITS"))
+        # block rooms that are too small for this many guests
+        for name, tile in self.room_buttons.items():
+            fits_room = pax <= self.rooms[name].max_pax
+            tile.setEnabled(fits_room)
+            if fits_room:
+                tile.setGraphicsEffect(None)
+            else:
+                dim = QGraphicsOpacityEffect(tile)
+                dim.setOpacity(0.35)
+                tile.setGraphicsEffect(dim)
+        # if the chosen room just got blocked, move to the first room that fits
+        if not self.room_buttons[self.room_name()].isEnabled():
+            ok = [n for n in self.room_names if pax <= self.rooms[n].max_pax]
+            if ok:
+                self.set_room(fits[0] if fits else ok[0])
+    
+    def room_changed(self, _button, checked):
+        if checked and self.pax.value() > self.rooms[self.room_name()].max_pax:
+            self.update_suggestion()  # a room that is too small was picked: move off it
+        self.form_changed()
 
     def refresh_slots(self):
         while self.slot_grid.count():

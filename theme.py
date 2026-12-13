@@ -134,6 +134,7 @@ QPushButton#sortbtn::menu-indicator {{ image: none; width: 0px; }}
 QPushButton#tile {{ background: {SURFACE2}; border: 1px solid {LINE}; border-radius: 18px; padding: 0; }}
 QPushButton#tile:hover {{ background: {SURFACE3}; }}
 QPushButton#tile:checked {{ border-color: {MINT}; background: #123F3C; }}
+QPushButton#tile:disabled {{ background: {SURFACE}; border: 1.5px solid {LINE}; }}
 QPushButton#slot {{ background: {SURFACE2}; color: {TEXT}; border: 1px solid {LINE};
     border-radius: 12px; padding: 0; min-height: 38px; }}
 QPushButton#slot:hover {{ background: {SURFACE3}; }}
